@@ -552,7 +552,7 @@ article{padding:18px 24px 20px}
 </div>
 <label id="foreign" hidden>人民币实际扣款（选填）<input id="yuan" inputmode="decimal" maxlength="14" placeholder="留空按固定汇率折算" autocomplete="off"></label>
 <label>垫付人<select id="payer"><option value="me">William（1 人）</option><option value="family">Franklin（5 人）</option><option value="single">Bruce（1 人）</option></select></label>
-<label>费用由谁承担<select id="scope"><option value="shared">7 人共同分摊</option><option value="rooms">按房间分摊（1/6、1/6、2/3）</option><option value="pair">William 和 Bruce 平分</option><option value="family">仅 Franklin 承担</option><option value="single">仅 Bruce 承担</option><option value="me">仅 William 承担</option></select></label>
+<label>费用由谁承担<select id="scope"><option value="shared">7 人共同分摊（1 ∶ 1 ∶ 5）</option><option value="rooms">按房间分摊（1/6、1/6、2/3）</option><option value="six">按 1 ∶ 1 ∶ 4 分摊</option><option value="pair">William 和 Bruce 平分</option><option value="family">仅 Franklin 承担</option><option value="single">仅 Bruce 承担</option><option value="me">仅 William 承担</option></select></label>
 <label>备注（选填）<input id="memo" maxlength="70" placeholder="日期、间数等" autocomplete="off"></label>
 <div class="estimate" id="estimate"></div>
 <div id="problem" role="alert"></div>
@@ -632,7 +632,7 @@ const alcoholNote={id:'maxvalu-8338',title:'何行代付的酒钱',memo:'AEON �
 const entries = [
   {id:'hotel-1',title:'箱根富士屋酒店',memo:'3 间 · 1 晚，含税费及服务费',icon:'bed',currency:'SGD',amount:92776,scope:'rooms'},
   {id:'kikuya',title:'伊豆汤回廊菊屋旅馆',memo:'12 月 22–24 日 · 3 间 · 2 晚',icon:'bed',currency:'CNY',amount:1087464,scope:'rooms'},
-  {id:'airbnb',title:'民宿',memo:'',icon:'home',currency:'CNY',amount:386984},
+  {id:'airbnb',title:'民宿',memo:'',icon:'home',currency:'CNY',amount:386984,scope:'six'},
   {id:'rental',title:'租车费',memo:'12 月 21–28 日 · 羽田机场取还车',icon:'car',currency:'CNY',amount:667800},
   {id:'car-tax',title:'车税',memo:'租车另付',icon:'receipt',currency:'JPY',amount:6900},
   {id:'fuji-tax',title:'箱根富士屋住宿税',memo:'随房费分摊',icon:'hot',currency:'JPY',amount:900,scope:'rooms'},
@@ -709,9 +709,15 @@ function roomNote(data){
   return (unchanged?'箱根和伊豆的房费及箱根住宿税':'按房间分摊的费用')+'合计 '+rmb(amount)+'。Franklin 一家住两间，承担 2/3，共 '+rmb(sum(rooms,r=>r.family))+'。William 和 Bruce 合住一间，各承担 1/6，即每人 '+rmb(sum(rooms,r=>r.me))+'。';
 }
 
+function sixNote(row){
+  const rounding=row.family-Math.round(row.base*2/3);
+  const label=rounding===1?'（含 1 分尾差）':'';
+  return rmb(row.base)+' 按 1 ∶ 1 ∶ 4 分摊。William 和 Bruce 各承担 '+rmb(row.me)+'，Franklin 一家承担 '+rmb(row.family)+label+'。';
+}
+const sixShares=scope=>scope==='rooms'||scope==='six';
 function calculate(records){
   const lines=records.filter(r=>r.id!==alcoholNote.id&&!r.excluded).map(r=>({...r,payer:memberKeys.includes(r.payer)?r.payer:'me',
-    scope:(memberKeys.includes(r.scope)||['pair','rooms'].includes(r.scope))?r.scope:'shared',base:asCents(r),code:'CNY'}));
+    scope:(memberKeys.includes(r.scope)||r.scope==='pair'||sixShares(r.scope))?r.scope:'shared',base:asCents(r),code:'CNY'}));
   const paid={},people={};
   const common=sum(lines.filter(r=>r.scope==='shared'),r=>r.base);
   const one=Math.floor((common+3)/7);
@@ -731,7 +737,7 @@ function calculate(records){
   }
   for(const r of lines){
     if(r.scope==='shared')r.family=r.base-r.me-r.single;
-    else if(r.scope==='rooms'){
+    else if(sixShares(r.scope)){
       r.me=r.single=Math.floor((r.base+3)/6);
       r.family=r.base-r.me-r.single;
     }
@@ -762,8 +768,8 @@ function calculate(records){
     memberKeys.every(k=>sum(routes,r=>r.to===k?r.amount:r.from===k?-r.amount:0)===people[k].net)&&
     (!offset||(offset.aBase+offset.amount===-people[offset.a].net&&offset.bBase-offset.amount===-people[offset.b].net))&&
     lines.every(r=>Number.isSafeInteger(r.base)&&r.base===r.me+r.single+r.family&&
-    memberKeys.every(k=>r[k]>=0&&(['shared','pair','rooms'].includes(r.scope)||r.scope===k||r[k]===0))&&
-    (r.scope!=='rooms'||(r.me===r.single&&Math.abs(6*r.me-r.base)<=3&&Math.abs(3*r.family-2*r.base)<=3))&&
+    memberKeys.every(k=>r[k]>=0&&(['shared','pair'].includes(r.scope)||sixShares(r.scope)||r.scope===k||r[k]===0))&&
+    (!sixShares(r.scope)||(r.me===r.single&&Math.abs(6*r.me-r.base)<=3&&Math.abs(3*r.family-2*r.base)<=3))&&
     (r.scope!=='pair'||(r.family===0&&r.me-r.single===r.base%2)))&&
     people.me.shared===one&&people.single.shared===one&&people.family.shared===5*one+tail&&
     total===sum(memberKeys,k=>people[k].outlay)&&total===sum(memberKeys,k=>people[k].owed)&&
@@ -804,6 +810,7 @@ function offsetInfo(paid,people){
   return {a,b,aBase,bBase,amount:Math.abs(gap),credit:paid[b].due[a],debit:paid[a].due[b]};
 }
 function scopeText(r){
+  if(r.scope==='six')return '按 1 ∶ 1 ∶ 4 分摊';
   if(r.scope==='rooms')return '按房间分摊 · William、Bruce 各 1/6，Franklin 2/3';
   return r.scope==='shared'?'':r.scope==='pair'?'William 和 Bruce 平分':'仅 '+payerNames[r.scope]+' 承担';
 }
@@ -834,6 +841,7 @@ function summaryText(data){
   if(data.offset)rows.push('其中 '+payerNames[data.offset.a]+' 应付给 '+payerNames[data.offset.b]+' 的 '+rmb(data.offset.amount)+' 已计入以上两笔。');
   rows.push(loanNote());
   rows.push('','全程旅行开销 '+rmb(data.fullTotal)+'，其中 '+rmb(data.total)+' 参与结算。Franklin 自付房费 '+rmb(data.ownRooms)+' 只作记录。');
+  for(const item of data.lines.filter(r=>r.scope==='six'))rows.push(item.title+' '+sixNote(item));
   if(data.parking)rows.push('东京停车费 '+jpy(data.parking.amount)+'已从 '+jpy(tokyoReceipts.combined)+'的酒店收据中拆出，仅计一次。');
   return rows.join('\n');
 }
@@ -846,6 +854,7 @@ function collectionText(data,key){
     '七人共同费用 '+rmb(data.common)+'，'+name+' 承担 '+(family?'5/7':'1/7')+'，共 '+rmb(p.shared)+'。'];
   if(p.adjustment)message.push(loanNote());
   if(roomNote(data))message.push(roomNote(data));
+  for(const item of data.lines.filter(r=>r.scope==='six'))message.push(item.title+' '+sixNote(item));
   for(const row of data.lines.filter(r=>r.scope==='pair'&&(!family||r.payer===key)))message.push(splitNote(row));
   const fees=data.lines.filter(r=>r.scope===key);
   if(fees.length)message.push(fees.map(r=>r.title+' '+rmb(r.base)).join('、')+' 由 '+name+' 单独承担，合计 '+rmb(sum(fees,r=>r.base))+'。');
@@ -853,7 +862,7 @@ function collectionText(data,key){
   if(family)message.push('Franklin 自付的东京房费为 '+selfPaidRooms(data)+'，折合 '+rmb(data.ownRooms)+'，只计入全程付款。');
   if(data.offset)message.push(offsetText(data.offset));
   for(const payer of memberKeys){
-    const rows=data.paid[payer].lines.filter(r=>r.scope==='shared'||r.scope==='rooms'||r.scope===key||r.payer===key||(r.scope==='pair'&&!family));
+    const rows=data.paid[payer].lines.filter(r=>r.scope==='shared'||sixShares(r.scope)||r.scope===key||r.payer===key||(r.scope==='pair'&&!family));
     if(!rows.length)continue;
     message.push('',payerNames[payer]+' 垫付的相关费用（'+rows.length+' 项）');
     for(const r of rows)message.push(r.title+(scopeText(r)?'（'+scopeText(r)+'）':'')+'  '+originalTotal(r));
@@ -971,6 +980,7 @@ function drawOverview(){
     ['七人公摊',rmb(common)+' 按 1 ∶ 1 ∶ 5 分配。William 和 Bruce 各 '+rmb(data.one)+'，Franklin 一家共 '+rmb(people.family.shared)+'。'+(data.tail?'每人份额取到分，Franklin 一家承担公摊总额扣除两份后的余额。':'')]
   ];
   if(roomNote(data))explanations.push(['三间房分摊',roomNote(data)]);
+  for(const item of data.lines.filter(r=>r.scope==='six'))explanations.push([item.title,sixNote(item)]);
   for(const row of data.lines.filter(r=>r.scope==='pair'))explanations.push(['两人平分',splitNote(row)]);
   if(data.parking)explanations.push(['东京停车费',parkingNote(data)]);
   for(const k of memberKeys){
