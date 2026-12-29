@@ -517,7 +517,7 @@ article{padding:18px 24px 20px}
   <div class="sectionHead"><h2 id="notesTitle">不参与 AA 的记录</h2></div>
   <div class="memoRow">
     <span class="itemIcon bed"><svg class="icon"><use href="#i-bed"/></svg></span>
-    <div><strong>Franklin 自付的东京房费</strong><small id="ownRoomsRows"></small><p>另两张收据合计 <b id="ownRoomsTotal"></b>，只计入全程付款。61,120 日元的同住房费已计入上方两人分摊。</p></div>
+    <div><strong>Franklin 自付的东京房费</strong><small id="ownRoomsRows"></small><p><span id="roomDeduction"></span>两间房费合计 <b id="ownRoomsTotal"></b>，仅计入全程开销。</p></div>
     <button class="viewProof" id="viewRooms" aria-label="查看东京酒店三张收据" aria-haspopup="dialog"><svg class="icon"><use href="#i-proof"/></svg>查看</button>
   </div>
   <div class="memoRow">
@@ -580,7 +580,7 @@ const proofFiles=new Map([
   ['lawson-3850','lawson.jpeg'],['maxvalu-8338','maxvalu.jpeg'],
   ['familymart-4532','familymart.jpeg'],['seven-1116','seven-eleven.jpeg'],
   ['bruce-6416','bruce-6416.jpeg'],['bruce-40183','bruce-40183.jpeg'],
-  ['tokyo-pair','tokyo-rooms.jpeg'],['izu-child','izu-child.png']
+  ['tokyo-pair','tokyo-rooms.jpeg'],['tokyo-parking','tokyo-rooms.jpeg'],['izu-child','izu-child.png']
 ]);
 const payerNames={me:'William',single:'Bruce',family:'Franklin'};
 const familyExpenses=[
@@ -598,7 +598,36 @@ const familyExpenses=[
   proofFiles.set(id,id+'.jpeg');
   return {id,title,amount,yuan,memo:'微信截图 · '+time,payer:'family',scope:'shared',currency:'JPY',icon:amount===12000?'receipt':'shop'};
 });
-const roomNotes=[122240,126240].map(amount=>({amount,currency:'JPY',payer:'family',scope:'family'}));
+// Three receipts. The last includes parking, shared by all seven travellers.
+const tokyoReceipts=Object.freeze({pair:61120,room:122240,combined:126240,parking:4000});
+const jpy=amount=>moneyText(amount,'JPY');
+const tokyoBill=amount=>({currency:'JPY',amount,payer:'family',scope:'family'});
+function splitHotelReceipt(lines){
+  const parts=lines.filter(r=>r.id==='tokyo-parking');
+  const parking=parts[0];
+  const gross=tokyoReceipts.combined;
+  const split=parking?.amount??0;
+  const originalCents=asCents(tokyoBill(gross));
+  const first=tokyoBill(tokyoReceipts.room),second=tokyoBill(gross-split);
+  first.base=asCents(first);
+  // Assign the residual to the room so that neither cents nor yen are duplicated.
+  second.base=originalCents-(parking?.base??0);
+  const otherRooms=[first,second],ownRooms=first.base+second.base;
+  const valid=parts.length<=1&&(!parking||(parking.payer==='family'&&parking.currency==='JPY'&&split>0))&&
+    second.amount>=0&&second.base>=0&&sum(otherRooms,r=>r.amount)+split===tokyoReceipts.room+gross&&
+    ownRooms+sum(parts,r=>r.base)===first.base+originalCents;
+  return {parking,otherRooms,ownRooms,valid};
+}
+function parkingNote(data){
+  const p=data.parking;
+  if(!p)return '';
+  const what='Franklin 支付的 '+jpy(tokyoReceipts.combined)+'中，房费为 '+jpy(data.otherRooms[1].amount)+'，停车费为 '+jpy(p.amount)+'（'+rmb(p.base)+'）。';
+  return what+(p.scope==='shared'?'停车费按 1 ∶ 1 ∶ 5 分摊，':'')+'William 承担 '+rmb(p.me)+'，Bruce 承担 '+rmb(p.single)+'，Franklin 一家承担 '+rmb(p.family)+'。';
+}
+function selfPaidRooms(data){
+  const split=data.parking?.amount??0;
+  return numberText(tokyoReceipts.room,'JPY')+' ＋ '+(split?'（'+numberText(tokyoReceipts.combined,'JPY')+' − '+numberText(split,'JPY')+'）':numberText(tokyoReceipts.combined,'JPY'))+' ＝ '+jpy(sum(data.otherRooms,r=>r.amount));
+}
 const alcoholNote={id:'maxvalu-8338',title:'何行代付的酒钱',memo:'AEON 修善寺站前店 · 富士威士忌',currency:'JPY',amount:8338,excluded:true};
 const entries = [
   {id:'hotel-1',title:'箱根富士屋酒店',memo:'3 间 · 1 晚，含税费及服务费',icon:'bed',currency:'SGD',amount:92776,scope:'rooms'},
@@ -612,8 +641,8 @@ const entries = [
   {id:'lawson-3850',title:'罗森便利店',memo:'微信支付 · 人民币实扣',icon:'shop',currency:'JPY',amount:3850,yuan:15935,scope:'shared'},
   {id:'familymart-4532',title:'全家便利店',memo:'微信支付 · 人民币实扣',icon:'shop',currency:'JPY',amount:4532,yuan:18863,scope:'shared'},
   {id:'seven-1116',title:'7-Eleven 便利店',memo:'微信支付 · 人民币实扣',icon:'shop',currency:'JPY',amount:1116,yuan:4645,scope:'shared'},
-  {id:'tokyo-pair',title:'东京酒店同住房费',memo:'Royal Park Hotel',icon:'bed',currency:'JPY',amount:61120,payer:'family',scope:'pair'},
-  {id:'tokyo-parking',title:'东京停车费',memo:'停车场',icon:'car',currency:'JPY',amount:4000,payer:'family',scope:'shared'},
+  {id:'tokyo-pair',title:'东京酒店同住房费',memo:'Royal Park Hotel',icon:'bed',currency:'JPY',amount:tokyoReceipts.pair,payer:'family',scope:'pair'},
+  {id:'tokyo-parking',title:'东京停车费',memo:'从 '+jpy(tokyoReceipts.combined)+'的酒店收据中拆出',icon:'car',currency:'JPY',amount:tokyoReceipts.parking,payer:'family',scope:'shared'},
   ...familyExpenses,
   {id:'bruce-6416',title:'7-Eleven 水天宫前店',memo:'12 月 27 日 · 微信支付',icon:'shop',currency:'JPY',amount:6416,yuan:26568,payer:'single',scope:'shared'},
   {id:'bruce-40183',title:'オギノ 山中湖店',memo:'12 月 24 日 · Revolut',icon:'shop',currency:'JPY',amount:40183,payer:'single',scope:'shared'}
@@ -724,13 +753,12 @@ function calculate(records){
   const total=sum(lines,r=>r.base);
   const exclusive=total-common;
   const due={single:-people.single.net,family:-people.family.net,collect:people.me.net};
-  const otherRooms=roomNotes.map(r=>({...r,base:asCents(r)}));
-  const ownRooms=sum(otherRooms,r=>r.base);
+  const {parking,otherRooms,ownRooms,valid}=splitHotelReceipt(lines);
   const fullTotal=total+ownRooms;
   const fullPeople={...people,family:{...people.family,outlay:people.family.outlay+ownRooms,direct:people.family.direct+ownRooms,owed:people.family.owed+ownRooms}};
   const routes=transfers(people);
   const offset=offsetInfo(paid,people);
-  const ok=sum(memberKeys,k=>people[k].adjustment)===0&&routes.length<=2&&routes.every(r=>Number.isSafeInteger(r.amount)&&r.amount>0&&people[r.from].net<0&&people[r.to].net>0)&&
+  const ok=valid&&sum(memberKeys,k=>people[k].adjustment)===0&&routes.length<=2&&routes.every(r=>Number.isSafeInteger(r.amount)&&r.amount>0&&people[r.from].net<0&&people[r.to].net>0)&&
     memberKeys.every(k=>sum(routes,r=>r.to===k?r.amount:r.from===k?-r.amount:0)===people[k].net)&&
     (!offset||(offset.aBase+offset.amount===-people[offset.a].net&&offset.bBase-offset.amount===-people[offset.b].net))&&
     lines.every(r=>Number.isSafeInteger(r.base)&&r.base===r.me+r.single+r.family&&
@@ -744,7 +772,7 @@ function calculate(records){
     memberKeys.every(k=>fullPeople[k].outlay-fullPeople[k].owed+people[k].adjustment===people[k].net&&
       fullPeople[k].net===people[k].net&&
       people[k].net===people[k].adjustment+sum(chunks,c=>(c.payer===k?c.due.full:0)-c.due[k]));
-  return {lines,paid,people,routes,offset,due,total,common,exclusive,one,tail,ok,otherRooms,ownRooms,fullPeople,fullTotal};
+  return {lines,paid,people,routes,offset,due,total,common,exclusive,one,tail,ok,parking,otherRooms,ownRooms,fullPeople,fullTotal};
 }
 
 function transfers(people){
@@ -806,6 +834,7 @@ function summaryText(data){
   if(data.offset)rows.push('其中 '+payerNames[data.offset.a]+' 应付给 '+payerNames[data.offset.b]+' 的 '+rmb(data.offset.amount)+' 已计入以上两笔。');
   rows.push(loanNote());
   rows.push('','全程旅行开销 '+rmb(data.fullTotal)+'，其中 '+rmb(data.total)+' 参与结算。Franklin 自付房费 '+rmb(data.ownRooms)+' 只作记录。');
+  if(data.parking)rows.push('东京停车费 '+jpy(data.parking.amount)+'已从 '+jpy(tokyoReceipts.combined)+'的酒店收据中拆出，仅计一次。');
   return rows.join('\n');
 }
 function collectionText(data,key){
@@ -820,12 +849,13 @@ function collectionText(data,key){
   for(const row of data.lines.filter(r=>r.scope==='pair'&&(!family||r.payer===key)))message.push(splitNote(row));
   const fees=data.lines.filter(r=>r.scope===key);
   if(fees.length)message.push(fees.map(r=>r.title+' '+rmb(r.base)).join('、')+' 由 '+name+' 单独承担，合计 '+rmb(sum(fees,r=>r.base))+'。');
-  if(family)message.push('另外两笔东京房费共 '+rmb(data.ownRooms)+'，由 Franklin 自付自担，只计入全程付款。');
+  if(data.parking)message.push(parkingNote(data));
+  if(family)message.push('Franklin 自付的东京房费为 '+selfPaidRooms(data)+'，折合 '+rmb(data.ownRooms)+'，只计入全程付款。');
   if(data.offset)message.push(offsetText(data.offset));
   for(const payer of memberKeys){
     const rows=data.paid[payer].lines.filter(r=>r.scope==='shared'||r.scope==='rooms'||r.scope===key||r.payer===key||(r.scope==='pair'&&!family));
     if(!rows.length)continue;
-    message.push('',payerNames[payer]+' 垫付的相关费用（'+rows.length+' 笔）');
+    message.push('',payerNames[payer]+' 垫付的相关费用（'+rows.length+' 项）');
     for(const r of rows)message.push(r.title+(scopeText(r)?'（'+scopeText(r)+'）':'')+'  '+originalTotal(r));
     message.push(name+' 应承担的小计 '+rmb(sum(rows,r=>r[key])));
   }
@@ -942,6 +972,7 @@ function drawOverview(){
   ];
   if(roomNote(data))explanations.push(['三间房分摊',roomNote(data)]);
   for(const row of data.lines.filter(r=>r.scope==='pair'))explanations.push(['两人平分',splitNote(row)]);
+  if(data.parking)explanations.push(['东京停车费',parkingNote(data)]);
   for(const k of memberKeys){
     const fees=data.lines.filter(r=>r.scope===k);
     if(fees.length)explanations.push([payerNames[k]+' 承担',
@@ -953,13 +984,14 @@ function drawOverview(){
     return payerNames[k]+(a>=0?' 旅行应收 ':' 旅行应付 ')+rmb(Math.abs(a))+'，抵扣后'+(b>=0?'应收 ':'应付 ')+rmb(Math.abs(b));
   });
   explanations.push(['借款抵扣',before.join('。')+'。']);
-  if(withRooms)explanations.push(['自付房费','另外两笔东京住宿费 '+rmb(data.ownRooms)+' 已同时计入 Franklin 的已付款和应承担金额，不改变转账数。']);
+  if(withRooms)explanations.push(['自付房费',selfPaidRooms(data)+'，折合 '+rmb(data.ownRooms)+'。这部分同时计入 Franklin 的已付款和应承担金额，不改变转账金额。']);
   $('basis').innerHTML=explanations.map(([label,note])=>'<p><b>'+escapeText(label)+'</b><span>'+escapeText(note)+'</span></p>').join('');
 }
 $('includeRooms').onchange=drawOverview;
 function drawNotes(){
   $('ownRoomsTotal').textContent=rmb(data.ownRooms);
-  $('ownRoomsRows').textContent=data.otherRooms.map(row=>originalTotal(row)).join('  /  ');
+  $('ownRoomsRows').textContent=selfPaidRooms(data);
+  $('roomDeduction').textContent=data.parking?'已扣除单列的停车费 '+jpy(data.parking.amount)+'。':'';
   $('excludedTitle').textContent=alcoholNote.title;
   $('excludedNote').textContent=alcoholNote.memo+' · '+moneyText(alcoholNote.amount,alcoholNote.currency);
 }
@@ -975,7 +1007,7 @@ function showExchange(){
   }
   body+='</section>';
   if(converted.length){
-    body+='<section><div class="fxGroup"><strong>外币折算 · '+converted.length+' 笔</strong><b>'+rmb(foreign)+'</b></div>';
+    body+='<section><div class="fxGroup"><strong>外币折算 · '+converted.length+' 项</strong><b>'+rmb(foreign)+'</b></div>';
     for(const row of converted){
       const fxRate=row.currency==='JPY'?'0.041174':'5.1439';
       body+='<div class="fxLine conversion"><span>'+payerNames[row.payer]+' · '+escapeText(row.title)+'<small>'+moneyText(row.amount,row.currency)+' × '+fxRate+'</small></span><span>'+rmb(row.base)+'</span></div>';
@@ -983,8 +1015,9 @@ function showExchange(){
     body+='</section>';
   }
   body+='<section><div class="fxGroup"><strong>参与结算</strong><b>'+rmb(data.total)+'</b></div></section>'+
-    '<section><div class="fxGroup"><strong>Franklin 自付房费 · 另 2 笔</strong><b>'+rmb(data.ownRooms)+'</b></div>'+
-    data.otherRooms.map(r=>'<div class="fxLine"><span>'+moneyText(r.amount,'JPY')+' × 0.041174</span><span>'+rmb(r.base)+'</span></div>').join('')+'</section>';
+    '<section><div class="fxGroup"><strong>Franklin 自付房费</strong><b>'+rmb(data.ownRooms)+'</b></div>'+
+    data.otherRooms.map((r,i)=>'<div class="fxLine conversion"><span>'+(i&&data.parking?jpy(tokyoReceipts.combined)+' 收据扣除停车费':'东京酒店房费')+
+      '<small>'+(i&&data.parking?jpy(tokyoReceipts.combined)+' − '+jpy(data.parking.amount)+' ＝ '+jpy(r.amount):jpy(r.amount)+' × 0.041174')+'</small></span><span>'+rmb(r.base)+'</span></div>').join('')+'</section>';
   body+='<section class="loanFx"><div class="fxGroup"><strong>单独抵扣的借款</strong><b>'+rmb(loan.base)+'</b></div>'+
     '<div class="fxLine"><span>William 应还 Franklin<small>'+moneyText(loan.amount,loan.currency)+' × 0.041174</small></span><span>不计入旅行开销</span></div></section>';
   const exact=[...data.lines,...data.otherRooms].reduce((n,row)=>n+(isEstimate(row)?BigInt(row.amount)*fx[row.currency]:BigInt(row.base)*10000n),0n);
@@ -1001,12 +1034,12 @@ function proofButton(e,i){
 function render(){
   data=calculate(records());
   const count=data.lines.length;
-  const pCount=data.lines.filter(e=>proofFiles.has(e.id)).length;
+  const pCount=uniqueProofs(data.lines).length;
   $('grand').textContent=rmb(data.fullTotal);
   $('sumNote').innerHTML='<span>参与结算 '+rmb(data.total)+'</span><span>自付房费 '+rmb(data.ownRooms)+'</span>';
   $('localChanges').hidden=!Object.keys(edits).length;
   drawTransfers();
-  $('count').textContent=count+' 笔';
+  $('count').textContent=count+' 项';
   $('allProof').hidden=!pCount;
   $('proofCount').textContent=pCount+' 张凭证';
   drawOverview();
@@ -1017,7 +1050,7 @@ function render(){
 function renderLedger(){
   const options=memberKeys.filter(k=>data.paid[k].lines.length);
   if(!options.includes(viewPayer))viewPayer=options[0]||'me';
-  $('payers').innerHTML=options.map(k=>'<button data-payer="'+k+'" aria-label="'+payerNames[k]+' 垫付 '+data.paid[k].lines.length+' 笔" aria-pressed="'+(viewPayer===k)+'">'+payerNames[k]+'<span>'+data.paid[k].lines.length+' 笔</span></button>').join('');
+  $('payers').innerHTML=options.map(k=>'<button data-payer="'+k+'" aria-label="'+payerNames[k]+' 垫付 '+data.paid[k].lines.length+' 项" aria-pressed="'+(viewPayer===k)+'">'+payerNames[k]+'<span>'+data.paid[k].lines.length+' 项</span></button>').join('');
   const chunk=data.paid[viewPayer],t=chunk.due;
   const cols=memberKeys.filter(k=>k!==viewPayer);
   const labels=cols.map(k=>payerNames[k]+' 应摊');
@@ -1071,6 +1104,7 @@ function fillEditor(item=null,focusYuan=false){
   $('title').value=item?.title||'';$('memo').value=item?.memo||'';
   $('currency').value=item?.currency||'CNY';
   $('payer').value=item?.payer||viewPayer;
+  $('currency').disabled=$('payer').disabled=item?.id==='tokyo-parking';
   $('scope').value=item?.scope||'shared';
   $('amount').value=item?numberText(item.amount,item.currency,false):'';
   $('yuan').value=item?.yuan?numberText(item.yuan,'CNY',false):'';
@@ -1088,6 +1122,7 @@ function getEntry(){
   if(!title)return '请填写费用名称';
   if(!amount) return currency==='JPY'?'请填写正整数日元金额':'请填写有效金额，最多两位小数';
   if(raw&&!yuan)return '人民币实付金额需大于零，最多两位小数';
+  if(editing?.id==='tokyo-parking'&&(amount>tokyoReceipts.combined||yuan>asCents(tokyoBill(tokyoReceipts.combined))))return '停车费不能超过酒店收据总额 '+jpy(tokyoReceipts.combined);
   return {id:editing?.id||'draft',title,memo:$('memo').value.trim(),amount,currency,yuan,payer:$('payer').value,scope:$('scope').value,icon:editing?.icon||'receipt'};
 }
 function preview(){
@@ -1096,8 +1131,9 @@ function preview(){
   const row=getEntry();
   if(typeof row==='string'){$('estimate').textContent=$('scope').selectedOptions[0].textContent;return;}
   const rows=editing?records().map(e=>e.id===editing.id?row:e):[...records(),row];
-  const line=calculate(rows).lines.find(r=>r.id===row.id);
-  $('estimate').textContent='William '+moneyText(line.me,line.code)+' · Bruce '+moneyText(line.single,line.code)+' · Franklin '+moneyText(line.family,line.code);
+  const trial=calculate(rows),line=trial.lines.find(r=>r.id===row.id);
+  $('estimate').textContent='William '+moneyText(line.me,line.code)+' · Bruce '+moneyText(line.single,line.code)+' · Franklin '+moneyText(line.family,line.code)+
+    (row.id==='tokyo-parking'?'。从原收据扣除停车费后，房费余 '+jpy(trial.otherRooms[1].amount)+'。':'');
 }
 $('groups').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b) copyGroup(b.dataset.copy);});
 $('lines').addEventListener('click',e=>{
@@ -1107,8 +1143,16 @@ $('lines').addEventListener('click',e=>{
 });
 $('showFx').onclick=showExchange;
 let gallery=[],proofIndex=0,swipeStart=null;
+function uniqueProofs(rows,preferred){
+  const photos=new Map();
+  for(const row of rows){
+    const file=proofFiles.get(row.id);
+    if(file&&(!photos.has(file)||row.id===preferred))photos.set(file,row);
+  }
+  return [...photos.values()];
+}
 function openProofs(id){
-  gallery=data.lines.filter(r=>proofFiles.has(r.id));
+  gallery=uniqueProofs(data.lines,id);
   if(id===alcoholNote.id)gallery=[alcoholNote];
   if(id==='tokyo-pair'&&!gallery.find(r=>r.id===id))gallery=[entries.find(r=>r.id===id)];
   if(!gallery.length)return;
@@ -1124,16 +1168,18 @@ function selectProof(index){
   const proofAmount=source.excluded?moneyText(source.amount,source.currency):originalTotal({...source,base:asCents(source)});
   const changed=row.amount!==source.amount||row.currency!==source.currency||(source.yuan||0)!==(row.yuan||0);
   $('proofMeta').textContent=payerNames[row.payer]+' 垫付 · '+proofAmount+(changed?'  ·  账本金额已修改':'');
-  if(row.id==='tokyo-pair'){
+  const tokyo=row.id==='tokyo-pair'||row.id==='tokyo-parking';
+  if(tokyo){
     $('proofTitle').textContent='东京 Royal Park Hotel · 三张收据';
-    $('proofMeta').textContent='Franklin 已付。61,120 日元为同住房费，另两张为 122,240 和 126,240 日元。'+(changed?'账本金额已修改。':'');
+    const {pair,room,combined,parking}=tokyoReceipts;
+    $('proofMeta').textContent='Franklin 共付 '+jpy(pair+room+combined)+'。'+jpy(pair)+'由 William 和 Bruce 平分。另两张为 '+numberText(room,'JPY')+' 和 '+jpy(combined)+'，后者含 '+jpy(parking)+'停车费，由七人分摊。'+(changed?'当前为本地试算。':'');
   }
   if(row.excluded)$('proofMeta').textContent=proofAmount+' · 只留存凭证，不计入全程付款和 AA 结算。';
   $('position').textContent=(proofIndex+1)+' / '+gallery.length;
   $('prevProof').disabled=$('nextProof').disabled=gallery.length<2;
   $('proofError').hidden=true;
   img.hidden=false;
-  img.alt=source.title+'凭证，金额 '+proofAmount;
+  img.alt=tokyo?'东京酒店三张收据，61,120、122,240 和 126,240 日元，末张含停车费 4,000 日元':source.title+'凭证，金额 '+proofAmount;
   img.src=url;
   $('fullProof').href=url;
   zoomProof(false);
