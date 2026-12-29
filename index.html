@@ -431,6 +431,30 @@ article{padding:18px 24px 20px}
  #copyLink .icon{display:none}
 }
 
+#loanText{line-height:1.65;color:#375874;font-size:.93rem;margin:5px 3px 0}
+#overview td,#overview th{padding-inline:8px}
+#overview tbody td{font-variant-numeric:tabular-nums}
+#overview th:first-child{padding-left:21px}
+#overview :is(td,th):last-child{padding-right:21px}
+.loanFx{border-top:1px dashed #d9e1ed}
+.loanFx .fxLine{align-items:center;flex-wrap:wrap;gap:6px}
+@media(min-width:766px) and (max-width:1050px){
+ #overview th small,#overview td span{display:block;margin:0;line-height:1.3}
+ #overview td,#overview th{font-size:clamp(.81rem,1.68vw,.94rem);padding-inline:4px}
+ #overview th:first-child{padding-left:10px}
+ #overview :is(td,th):last-child{padding-right:10px}
+}
+@media(max-width:765px){
+ #loanText{font-size:.9rem}
+ #overview td,#overview th{padding-inline:4px}
+ #overview th:first-child{padding-left:12px}
+ #overview :is(td,th):last-child{padding-right:12px}
+}
+@media(max-width:374px){
+ #overview td,#overview th{padding-inline:2px}
+ #overview th:first-child{padding-left:7px}
+ #overview :is(td,th):last-child{padding-right:7px}
+}
 </style>
 </head>
 <body>
@@ -453,11 +477,11 @@ article{padding:18px 24px 20px}
 </defs></svg>
 <main>
 <header><div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 38 38" fill="none"><rect width="38" height="38" rx="11" fill="#193c60"/><circle cx="26" cy="11" r="5" fill="#fb745d"/><path fill="#f4fcff" d="M3 28q7-5 13-16h5q6 11 14 16z"/><path fill="#80bcdb" d="m3 28 11-10-1 3 5-3 4 3 1-3 12 10z"/></svg></span><h1>日本旅行<span>AA 账本</span></h1></div>
-<div class="members"><svg class="icon"><use href="#i-family"/></svg>7 人同行<span class="divider"></span><span>共同费用按 1 ∶ 1 ∶ 5 分摊</span><button id="copyLink" aria-label="复制公开账单链接"><svg class="icon"><use href="#i-copy"/></svg>复制链接</button></div></header>
+<div class="members"><svg class="icon"><use href="#i-family"/></svg>7 人同行<span class="divider"></span><span>日常按人数 · 箱根和伊豆按房间</span><button id="copyLink" aria-label="复制公开账单链接"><svg class="icon"><use href="#i-copy"/></svg>复制链接</button></div></header>
 <div id="localChanges" hidden><span>当前为本地试算，只有此浏览器会显示修改。分享链接仍打开公开账单。</span><button id="resetLocal">恢复公开账单</button></div>
 <section class="banner" aria-label="旅行结算总览"><div class="content">
   <div class="totals" aria-live="polite">
-    <div><h2>全程付款合计</h2><div id="grand" class="billAmount"></div></div>
+    <div><h2>全程旅行开销</h2><div id="grand" class="billAmount"></div></div>
     <div><h2 id="totalHead">William 应收</h2><div id="sum" class="billAmount"></div></div>
   </div>
   <div class="bannerFoot"><p id="sumNote"></p>
@@ -467,13 +491,14 @@ article{padding:18px 24px 20px}
   <div class="settleHead"><h2 id="payTitle">转账安排</h2><button id="copySummary" class="simple"><svg class="icon"><use href="#i-copy"/></svg>复制结算摘要</button></div>
   <div id="groups" aria-label="转账方向与金额"></div>
   <p id="instructions"></p>
+  <p id="loanText"></p>
   <details id="offsetDetails" hidden><summary id="offsetSummary"></summary><div id="offsetBody"></div></details>
 </section>
 <section class="reconcile ledger" aria-labelledby="reconcileTitle">
   <div class="sectionHead"><h2 id="reconcileTitle">三方对账</h2><span id="verified" role="status"></span></div>
   <div id="scopeBar"><span id="basisTitle">参与结算的付款</span><label><input id="includeRooms" type="checkbox">含 Franklin 自付房费</label></div>
   <table id="overview">
-    <thead><tr><th scope="col">成员</th><th scope="col">已付款</th><th class="desktop" scope="col">七人公摊</th><th class="desktop" scope="col" id="directHeading">单独费用</th><th scope="col">应承担</th><th scope="col">结算</th></tr></thead>
+    <thead><tr><th scope="col">成员</th><th scope="col">已付款</th><th class="desktop" scope="col">七人公摊</th><th class="desktop" scope="col" id="directHeading">单独费用</th><th scope="col">应承担</th><th scope="col" class="desktop">借款调整</th><th scope="col">最终结算</th></tr></thead>
     <tbody id="people"></tbody><tfoot id="footSum"></tfoot>
   </table>
   <div class="explain" id="basis"></div>
@@ -501,7 +526,7 @@ article{padding:18px 24px 20px}
     <button class="viewProof" id="viewAlcohol" aria-label="查看何行代付的酒钱小票" aria-haspopup="dialog"><svg class="icon"><use href="#i-proof"/></svg>查看</button>
   </div>
 </section>
-<footer><p>人民币实扣优先。没有人民币实扣的外币账单按固定汇率逐笔折至分。先按公摊总额计算每组应承担的金额，再将份额分配到各笔明细。</p>
+<footer><p>人民币实扣优先。没有人民币实扣的外币账单按固定汇率逐笔折至分。七人公摊按总额计算后分配到各笔明细。借款只调整转账金额。</p>
 <p id="storage">公开版展示凭证的费用部分，已遮挡个人信息。账单修改仅保存在当前浏览器，不影响其他人。</p></footer>
 </main>
 <dialog id="fxDialog" aria-labelledby="fxHeading">
@@ -509,7 +534,7 @@ article{padding:18px 24px 20px}
 <p class="fxSource"><a href="https://www.boc.cn/sourcedb/whpj/" target="_blank" rel="noopener noreferrer">中国银行外汇牌价</a> · 中行折算价</p>
 <p class="fxWhen">2026 年 12 月 29 日 10:01（北京时间）</p>
 <div id="rateLabels"></div><div id="fxBody"></div>
-<div class="fxTotal"><strong id="fxLabel">全程付款合计</strong><b id="fxSum"></b></div>
+<div class="fxTotal"><strong id="fxLabel">全程旅行开销</strong><b id="fxSum"></b></div>
 <p class="fxNote">每笔费用只计一次。有人民币实扣时，外币标价仅供核对。其余按以上固定汇率逐笔折算至分，可能与银行最终扣款略有差异。</p>
 </dialog>
 <dialog id="viewer" aria-labelledby="proofTitle">
@@ -527,7 +552,7 @@ article{padding:18px 24px 20px}
 </div>
 <label id="foreign" hidden>人民币实际扣款（选填）<input id="yuan" inputmode="decimal" maxlength="14" placeholder="留空按固定汇率折算" autocomplete="off"></label>
 <label>垫付人<select id="payer"><option value="me">William（1 人）</option><option value="family">Franklin（5 人）</option><option value="single">Bruce（1 人）</option></select></label>
-<label>费用由谁承担<select id="scope"><option value="shared">7 人共同分摊</option><option value="pair">William 和 Bruce 平分</option><option value="family">仅 Franklin 承担</option><option value="single">仅 Bruce 承担</option><option value="me">仅 William 承担</option></select></label>
+<label>费用由谁承担<select id="scope"><option value="shared">7 人共同分摊</option><option value="rooms">按房间分摊（1/6、1/6、2/3）</option><option value="pair">William 和 Bruce 平分</option><option value="family">仅 Franklin 承担</option><option value="single">仅 Bruce 承担</option><option value="me">仅 William 承担</option></select></label>
 <label>备注（选填）<input id="memo" maxlength="70" placeholder="日期、间数等" autocomplete="off"></label>
 <div class="estimate" id="estimate"></div>
 <div id="problem" role="alert"></div>
@@ -576,18 +601,19 @@ const familyExpenses=[
 const roomNotes=[122240,126240].map(amount=>({amount,currency:'JPY',payer:'family',scope:'family'}));
 const alcoholNote={id:'maxvalu-8338',title:'何行代付的酒钱',memo:'AEON 修善寺站前店 · 富士威士忌',currency:'JPY',amount:8338,excluded:true};
 const entries = [
-  {id:'hotel-1',title:'酒店住宿',memo:'3 间 · 1 晚，含税费及服务费',icon:'bed',currency:'SGD',amount:92776},
-  {id:'kikuya',title:'汤回廊菊屋旅馆',memo:'12 月 22–24 日 · 3 间 · 2 晚',icon:'bed',currency:'CNY',amount:1087464},
-  {id:'airbnb',title:'Airbnb 民宿',memo:'爱彼迎',icon:'home',currency:'CNY',amount:386984},
+  {id:'hotel-1',title:'箱根富士屋酒店',memo:'3 间 · 1 晚，含税费及服务费',icon:'bed',currency:'SGD',amount:92776,scope:'rooms'},
+  {id:'kikuya',title:'伊豆汤回廊菊屋旅馆',memo:'12 月 22–24 日 · 3 间 · 2 晚',icon:'bed',currency:'CNY',amount:1087464,scope:'rooms'},
+  {id:'airbnb',title:'民宿',memo:'',icon:'home',currency:'CNY',amount:386984},
   {id:'rental',title:'租车费',memo:'12 月 21–28 日 · 羽田机场取还车',icon:'car',currency:'CNY',amount:667800},
   {id:'car-tax',title:'车税',memo:'租车另付',icon:'receipt',currency:'JPY',amount:6900},
-  {id:'fuji-tax',title:'富士屋房屋税',memo:'住宿另付',icon:'hot',currency:'JPY',amount:900},
+  {id:'fuji-tax',title:'箱根富士屋住宿税',memo:'随房费分摊',icon:'hot',currency:'JPY',amount:900,scope:'rooms'},
   {id:'visa-family',title:'日本单次旅游签证',memo:'¥868 × 2 份',icon:'receipt',currency:'CNY',amount:173600,scope:'family'},
-  {id:'izu-child',title:'伊豆菊屋儿童房费',memo:'12 月 22 日 · 银行卡实扣',icon:'bed',currency:'CNY',amount:74458,payer:'me',scope:'family'},
+  {id:'izu-child',title:'伊豆菊屋加收房费',memo:'12 月 22 日 · 银行卡实扣',icon:'bed',currency:'CNY',amount:74458,payer:'me',scope:'family'},
   {id:'lawson-3850',title:'罗森便利店',memo:'微信支付 · 人民币实扣',icon:'shop',currency:'JPY',amount:3850,yuan:15935,scope:'shared'},
   {id:'familymart-4532',title:'全家便利店',memo:'微信支付 · 人民币实扣',icon:'shop',currency:'JPY',amount:4532,yuan:18863,scope:'shared'},
   {id:'seven-1116',title:'7-Eleven 便利店',memo:'微信支付 · 人民币实扣',icon:'shop',currency:'JPY',amount:1116,yuan:4645,scope:'shared'},
   {id:'tokyo-pair',title:'东京酒店同住房费',memo:'Royal Park Hotel',icon:'bed',currency:'JPY',amount:61120,payer:'family',scope:'pair'},
+  {id:'tokyo-parking',title:'东京停车费',memo:'停车场',icon:'car',currency:'JPY',amount:4000,payer:'family',scope:'shared'},
   ...familyExpenses,
   {id:'bruce-6416',title:'7-Eleven 水天宫前店',memo:'12 月 27 日 · 微信支付',icon:'shop',currency:'JPY',amount:6416,yuan:26568,payer:'single',scope:'shared'},
   {id:'bruce-40183',title:'オギノ 山中湖店',memo:'12 月 24 日 · Revolut',icon:'shop',currency:'JPY',amount:40183,payer:'single',scope:'shared'}
@@ -636,9 +662,27 @@ function allocateSeventh(rows,base,cap,target){
   if(left)throw new Error('分摊尾差无法分配');
   return shares;
 }
+
+// Personal loans affect balances, never the travel expense totals.
+const loan={currency:'JPY',amount:50000,creditor:'family',debtor:'me'};
+loan.base=asCents(loan);
+function loanAdjustment(key){
+  return key===loan.creditor?loan.base:key===loan.debtor?-loan.base:0;
+}
+function loanNote(){
+  return payerNames[loan.debtor]+' 向 '+payerNames[loan.creditor]+' 借款 '+originalTotal(loan)+'。借款已抵扣，无需单独还款，也不计入旅行开销。';
+}
+function roomNote(data){
+  const rooms=data.lines.filter(r=>r.scope==='rooms');
+  const amount=sum(rooms,r=>r.base);
+  if(!rooms.length)return '';
+  const unchanged=rooms.length===3&&['hotel-1','kikuya','fuji-tax'].every(id=>rooms.some(r=>r.id===id));
+  return (unchanged?'箱根和伊豆的房费及箱根住宿税':'按房间分摊的费用')+'合计 '+rmb(amount)+'。Franklin 一家住两间，承担 2/3，共 '+rmb(sum(rooms,r=>r.family))+'。William 和 Bruce 合住一间，各承担 1/6，即每人 '+rmb(sum(rooms,r=>r.me))+'。';
+}
+
 function calculate(records){
   const lines=records.filter(r=>r.id!==alcoholNote.id&&!r.excluded).map(r=>({...r,payer:memberKeys.includes(r.payer)?r.payer:'me',
-    scope:(memberKeys.includes(r.scope)||r.scope==='pair')?r.scope:'shared',base:asCents(r),code:'CNY'}));
+    scope:(memberKeys.includes(r.scope)||['pair','rooms'].includes(r.scope))?r.scope:'shared',base:asCents(r),code:'CNY'}));
   const paid={},people={};
   const common=sum(lines.filter(r=>r.scope==='shared'),r=>r.base);
   const one=Math.floor((common+3)/7);
@@ -658,6 +702,10 @@ function calculate(records){
   }
   for(const r of lines){
     if(r.scope==='shared')r.family=r.base-r.me-r.single;
+    else if(r.scope==='rooms'){
+      r.me=r.single=Math.floor((r.base+3)/6);
+      r.family=r.base-r.me-r.single;
+    }
     else if(r.scope==='pair'){r.me=Math.ceil(r.base/2);r.single=Math.floor(r.base/2);r.family=0;}
     else for(const k of memberKeys)r[k]=r.scope===k?r.base:0;
   }
@@ -669,7 +717,9 @@ function calculate(records){
     const shared=sum(chunks,c=>sum(c.shared,r=>r[k]));
     const direct=sum(lines.filter(r=>r.scope!=='shared'),r=>r[k]);
     const outlay=paid[k].due.full;
-    people[k]={outlay,shared,direct,owed:shared+direct,net:outlay-shared-direct};
+    const adjustment=loanAdjustment(k);
+    const expenseNet=outlay-shared-direct;
+    people[k]={outlay,shared,direct,owed:shared+direct,expenseNet,adjustment,net:expenseNet+adjustment};
   }
   const total=sum(lines,r=>r.base);
   const exclusive=total-common;
@@ -680,18 +730,20 @@ function calculate(records){
   const fullPeople={...people,family:{...people.family,outlay:people.family.outlay+ownRooms,direct:people.family.direct+ownRooms,owed:people.family.owed+ownRooms}};
   const routes=transfers(people);
   const offset=offsetInfo(paid,people);
-  const ok=routes.length<=2&&routes.every(r=>Number.isSafeInteger(r.amount)&&r.amount>0&&people[r.from].net<0&&people[r.to].net>0)&&
+  const ok=sum(memberKeys,k=>people[k].adjustment)===0&&routes.length<=2&&routes.every(r=>Number.isSafeInteger(r.amount)&&r.amount>0&&people[r.from].net<0&&people[r.to].net>0)&&
     memberKeys.every(k=>sum(routes,r=>r.to===k?r.amount:r.from===k?-r.amount:0)===people[k].net)&&
     (!offset||(offset.aBase+offset.amount===-people[offset.a].net&&offset.bBase-offset.amount===-people[offset.b].net))&&
     lines.every(r=>Number.isSafeInteger(r.base)&&r.base===r.me+r.single+r.family&&
-    memberKeys.every(k=>r[k]>=0&&(['shared','pair'].includes(r.scope)||r.scope===k||r[k]===0))&&
+    memberKeys.every(k=>r[k]>=0&&(['shared','pair','rooms'].includes(r.scope)||r.scope===k||r[k]===0))&&
+    (r.scope!=='rooms'||(r.me===r.single&&Math.abs(6*r.me-r.base)<=3&&Math.abs(3*r.family-2*r.base)<=3))&&
     (r.scope!=='pair'||(r.family===0&&r.me-r.single===r.base%2)))&&
     people.me.shared===one&&people.single.shared===one&&people.family.shared===5*one+tail&&
     total===sum(memberKeys,k=>people[k].outlay)&&total===sum(memberKeys,k=>people[k].owed)&&
     fullTotal===sum(memberKeys,k=>fullPeople[k].outlay)&&fullTotal===sum(memberKeys,k=>fullPeople[k].owed)&&
     due.single+due.family===due.collect&&sum(memberKeys,k=>people[k].net)===0&&
-    memberKeys.every(k=>fullPeople[k].outlay-fullPeople[k].owed===people[k].net&&
-      people[k].net===sum(chunks,c=>(c.payer===k?c.due.full:0)-c.due[k]));
+    memberKeys.every(k=>fullPeople[k].outlay-fullPeople[k].owed+people[k].adjustment===people[k].net&&
+      fullPeople[k].net===people[k].net&&
+      people[k].net===people[k].adjustment+sum(chunks,c=>(c.payer===k?c.due.full:0)-c.due[k]));
   return {lines,paid,people,routes,offset,due,total,common,exclusive,one,tail,ok,otherRooms,ownRooms,fullPeople,fullTotal};
 }
 
@@ -719,11 +771,12 @@ function offsetInfo(paid,people){
   const gap=balance(paid,'single','family');
   if(!gap)return null;
   const [a,b]=gap>0?['single','family']:['family','single'];
-  const aBase=balance(paid,a,'me'),bBase=balance(paid,b,'me');
+  const aBase=balance(paid,a,'me')-people[a].adjustment,bBase=balance(paid,b,'me')-people[b].adjustment;
   if(aBase<0||bBase<0)return null;
   return {a,b,aBase,bBase,amount:Math.abs(gap),credit:paid[b].due[a],debit:paid[a].due[b]};
 }
 function scopeText(r){
+  if(r.scope==='rooms')return '按房间分摊 · William、Bruce 各 1/6，Franklin 2/3';
   return r.scope==='shared'?'':r.scope==='pair'?'William 和 Bruce 平分':'仅 '+payerNames[r.scope]+' 承担';
 }
 function splitNote(row){
@@ -746,12 +799,13 @@ function conclusion(data){
 }
 function offsetText(offset){
   const {a,b,amount}=offset;
-  return payerNames[a]+' 对 '+payerNames[b]+' 的 '+rmb(amount)+' 欠款已抵扣。'+payerNames[a]+' 向 William 多付这笔金额，'+payerNames[b]+' 等额少付，无需另转。';
+  return payerNames[a]+' 与 '+payerNames[b]+' 之间的垫付差额 '+rmb(amount)+' 已计入三方结算，无需互转。';
 }
 function summaryText(data){
   const rows=['日本旅行 AA 结算（人民币）',...data.routes.map(routeText),conclusion(data)];
   if(data.offset)rows.push('其中 '+payerNames[data.offset.a]+' 应付给 '+payerNames[data.offset.b]+' 的 '+rmb(data.offset.amount)+' 已计入以上两笔。');
-  rows.push('','全程付款 '+rmb(data.fullTotal)+'，其中 '+rmb(data.total)+' 参与结算。Franklin 自付房费 '+rmb(data.ownRooms)+' 只作记录。');
+  rows.push(loanNote());
+  rows.push('','全程旅行开销 '+rmb(data.fullTotal)+'，其中 '+rmb(data.total)+' 参与结算。Franklin 自付房费 '+rmb(data.ownRooms)+' 只作记录。');
   return rows.join('\n');
 }
 function collectionText(data,key){
@@ -761,13 +815,15 @@ function collectionText(data,key){
     routes.length?routes.map(routeText).join('\n'):name+' 无需转账。',
     name+' 应承担 '+rmb(p.owed)+'，已付 '+rmb(p.outlay)+'。',
     '七人共同费用 '+rmb(data.common)+'，'+name+' 承担 '+(family?'5/7':'1/7')+'，共 '+rmb(p.shared)+'。'];
+  if(p.adjustment)message.push(loanNote());
+  if(roomNote(data))message.push(roomNote(data));
   for(const row of data.lines.filter(r=>r.scope==='pair'&&(!family||r.payer===key)))message.push(splitNote(row));
   const fees=data.lines.filter(r=>r.scope===key);
   if(fees.length)message.push(fees.map(r=>r.title+' '+rmb(r.base)).join('、')+' 由 '+name+' 单独承担，合计 '+rmb(sum(fees,r=>r.base))+'。');
   if(family)message.push('另外两笔东京房费共 '+rmb(data.ownRooms)+'，由 Franklin 自付自担，只计入全程付款。');
   if(data.offset)message.push(offsetText(data.offset));
   for(const payer of memberKeys){
-    const rows=data.paid[payer].lines.filter(r=>r.scope==='shared'||r.scope===key||r.payer===key||(r.scope==='pair'&&!family));
+    const rows=data.paid[payer].lines.filter(r=>r.scope==='shared'||r.scope==='rooms'||r.scope===key||r.payer===key||(r.scope==='pair'&&!family));
     if(!rows.length)continue;
     message.push('',payerNames[payer]+' 垫付的相关费用（'+rows.length+' 笔）');
     for(const r of rows)message.push(r.title+(scopeText(r)?'（'+scopeText(r)+'）':'')+'  '+originalTotal(r));
@@ -776,6 +832,7 @@ function collectionText(data,key){
   if(data.lines.some(isEstimate))message.push('','人民币实扣优先。其余按 '+fxDate+' 中行折算价逐笔折至分，'+fxText.SGD+'，'+fxText.JPY+'。');
   return message.join('\n');
 }
+
 
 const publicImages=JSON.parse(document.getElementById('receiptsData').textContent);
 const imageURLs=new Map();
@@ -791,7 +848,7 @@ function imageURL(file){
 const $=id=>document.getElementById(id);
 const escapeText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon=name=>'<svg class="icon" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
-const storageKey='jp-split-2026-h7-v1';
+const storageKey='jp-split-2026-h7-room-v2';
 let edits={},data,editing=null,timer,removing=false;
 function readChanges(){
   try{edits=JSON.parse(localStorage.getItem(storageKey)||'{}')||{};}
@@ -825,9 +882,22 @@ function drawOffset(){
   const who=payerNames[a],other=payerNames[b];
   $('offsetSummary').textContent=who+' 和 '+other+' 之间的 '+rmb(amount)+' 怎么抵扣？';
   $('offsetBody').innerHTML='<p>'+other+' 为 '+who+' 垫了 '+rmb(credit)+'，'+who+' 为 '+other+' 垫了 '+rmb(debit)+'。两人单独对账时，'+who+' 应付给 '+other+' '+rmb(amount)+'。</p>'+
-    '<p>三方合并结算后，这笔钱由 '+who+' 直接付给 William，'+other+' 相应少付同样的金额。上面两笔已包含这项调整。</p>'+
+    '<p>这笔差额由 '+who+' 直接付给 William，'+other+' 同额少付。下方按双方净额计算，Franklin 和 William 之间已先扣除借款 '+rmb(loan.base)+'。</p>'+
     '<div><b>'+who+'</b><span>'+rmb(aBase)+' ＋ '+rmb(amount)+' ＝ <strong>'+rmb(-data.people[a].net)+'</strong></span></div>'+
     '<div><b>'+other+'</b><span>'+rmb(bBase)+' − '+rmb(amount)+' ＝ <strong>'+rmb(-data.people[b].net)+'</strong></span></div>';
+}
+
+function transferMath(p,who,asPayer){
+  if(!p.adjustment){
+    return asPayer?'应承担 '+rmb(p.owed)+' − 已付 '+rmb(p.outlay):who+' 已付 '+rmb(p.outlay)+' − 应承担 '+rmb(p.owed);
+  }
+  const trip=(asPayer?-1:1)*p.expenseNet;
+  const adjustment=(asPayer?-1:1)*p.adjustment;
+  const side=asPayer?'应付':'应收';
+  const before=trip>=0?'旅行'+side+' '+rmb(trip):'旅行'+(asPayer?'应收':'应付')+' '+rmb(-trip);
+  const label=adjustment<0?' − 借款抵扣 ':' ＋ 借款 ';
+  if(trip<0)return '借款 '+rmb(adjustment)+' − '+before;
+  return before+label+rmb(Math.abs(adjustment));
 }
 function drawTransfers(){
   const receivers=memberKeys.filter(k=>data.people[k].net>0);
@@ -835,11 +905,12 @@ function drawTransfers(){
   $('sum').textContent=data.ok?rmb(sum(data.routes,r=>r.amount)):'—';
   $('payTitle').textContent=!data.ok?'请先核对明细':data.routes.length?'只需转账 '+data.routes.length+' 笔':'账款已抵清';
   $('instructions').textContent=data.ok?conclusion(data):'当前收支不相符，请核对明细后再转账。';
+  $('loanText').textContent=loanNote();
   $('copySummary').disabled=!data.ok;
   $('groups').innerHTML=data.ok?data.routes.map(({from,to,amount})=>{
     const key=receivers.length>1?to:from;
     const p=data.people[key],name=payerNames[key];
-    const math=key===from?'应承担 '+rmb(p.owed)+' − 已付 '+rmb(p.outlay):name+' 已付 '+rmb(p.outlay)+' − 应承担 '+rmb(p.owed);
+    const math=transferMath(p,name,key===from);
     return '<article class="'+from+'"><div class="cardTop"><span class="badge">'+icon(from==='family'?'family':'person')+'</span><h3>'+payerNames[from]+' <span class="payArrow">→</span> '+payerNames[to]+'</h3>'+
       '<button class="copy" data-copy="'+key+'" aria-label="复制 '+name+' 的结算明细">'+icon('copy')+'<span>复制<span class="copyLong">明细</span></span></button></div>'+
       '<div class="billAmount">'+rmb(amount)+'</div><div class="netMath">'+math+'</div></article>';
@@ -851,7 +922,7 @@ function drawOverview(){
   const withRooms=$('includeRooms').checked;
   const people=withRooms?data.fullPeople:data.people;
   const exclusive=withRooms?data.exclusive+data.ownRooms:data.exclusive;
-  $('directHeading').textContent='其他承担';
+  $('directHeading').textContent='其他费用';
   $('verified').textContent=ok?'付款与分摊相符':'金额不符，请核对';
   $('verified').classList.toggle('warn',!ok);
   $('people').innerHTML=memberKeys.map(k=>{
@@ -860,20 +931,28 @@ function drawOverview(){
     return '<tr><th scope="row">'+payerNames[k]+'<small>'+(k==='family'?'5':'1')+' 人</small></th>'+
       '<td>'+rmb(p.outlay)+'</td><td class="desktop">'+rmb(p.shared)+'</td>'+
       '<td class="desktop">'+(p.direct?rmb(p.direct):'—')+'</td><td>'+rmb(p.owed)+'</td>'+
+      '<td class="desktop">'+(p.adjustment?(p.adjustment>0?'+':'')+rmb(p.adjustment):'—')+'</td>'+
       '<td class="'+(p.net>0?'receive':'send')+'"><span>'+netText+'</span>'+rmb(Math.abs(p.net))+'</td></tr>';
   }).join('');
   const allSpent=sum(memberKeys,k=>people[k].outlay),allBorne=sum(memberKeys,k=>people[k].owed);
-  $('footSum').innerHTML='<tr><th scope="row">合计</th><td>'+rmb(allSpent)+'</td><td class="desktop">'+rmb(common)+'</td><td class="desktop">'+rmb(exclusive)+'</td><td>'+rmb(allBorne)+'</td><td><span>差额</span>'+rmb(allSpent-allBorne)+'</td></tr>';
+  $('footSum').innerHTML='<tr><th scope="row">合计</th><td>'+rmb(allSpent)+'</td><td class="desktop">'+rmb(common)+'</td><td class="desktop">'+rmb(exclusive)+'</td><td>'+rmb(allBorne)+'</td><td class="desktop">'+rmb(sum(memberKeys,k=>people[k].adjustment))+'</td><td><span>差额</span>'+rmb(allSpent-allBorne)+'</td></tr>';
   $('basisTitle').textContent=withRooms?'全程付款':'参与结算的付款';
   const explanations=[
-    ['七人公摊',rmb(common)+' 按 1 ∶ 1 ∶ 5 分配。William 和 Bruce 各 '+rmb(data.one)+'，Franklin 一家共 '+rmb(people.family.shared)+'。'+(data.tail?'按分取整后，Franklin 一家比五份人均金额'+(data.tail<0?'少':'多')+Math.abs(data.tail)+' 分。':'')]
+    ['七人公摊',rmb(common)+' 按 1 ∶ 1 ∶ 5 分配。William 和 Bruce 各 '+rmb(data.one)+'，Franklin 一家共 '+rmb(people.family.shared)+'。'+(data.tail?'每人份额取到分，Franklin 一家承担公摊总额扣除两份后的余额。':'')]
   ];
+  if(roomNote(data))explanations.push(['三间房分摊',roomNote(data)]);
   for(const row of data.lines.filter(r=>r.scope==='pair'))explanations.push(['两人平分',splitNote(row)]);
   for(const k of memberKeys){
     const fees=data.lines.filter(r=>r.scope===k);
     if(fees.length)explanations.push([payerNames[k]+' 承担',
       fees.map(r=>r.title+' '+rmb(r.base)).join('、')+'，合计 '+rmb(sum(fees,r=>r.base))+'。']);
   }
+  const before=memberKeys.filter(k=>data.people[k].adjustment).map(k=>{
+    const p=data.people[k];
+    const a=p.expenseNet,b=p.net;
+    return payerNames[k]+(a>=0?' 旅行应收 ':' 旅行应付 ')+rmb(Math.abs(a))+'，抵扣后'+(b>=0?'应收 ':'应付 ')+rmb(Math.abs(b));
+  });
+  explanations.push(['借款抵扣',before.join('。')+'。']);
   if(withRooms)explanations.push(['自付房费','另外两笔东京住宿费 '+rmb(data.ownRooms)+' 已同时计入 Franklin 的已付款和应承担金额，不改变转账数。']);
   $('basis').innerHTML=explanations.map(([label,note])=>'<p><b>'+escapeText(label)+'</b><span>'+escapeText(note)+'</span></p>').join('');
 }
@@ -906,6 +985,8 @@ function showExchange(){
   body+='<section><div class="fxGroup"><strong>参与结算</strong><b>'+rmb(data.total)+'</b></div></section>'+
     '<section><div class="fxGroup"><strong>Franklin 自付房费 · 另 2 笔</strong><b>'+rmb(data.ownRooms)+'</b></div>'+
     data.otherRooms.map(r=>'<div class="fxLine"><span>'+moneyText(r.amount,'JPY')+' × 0.041174</span><span>'+rmb(r.base)+'</span></div>').join('')+'</section>';
+  body+='<section class="loanFx"><div class="fxGroup"><strong>单独抵扣的借款</strong><b>'+rmb(loan.base)+'</b></div>'+
+    '<div class="fxLine"><span>William 应还 Franklin<small>'+moneyText(loan.amount,loan.currency)+' × 0.041174</small></span><span>不计入旅行开销</span></div></section>';
   const exact=[...data.lines,...data.otherRooms].reduce((n,row)=>n+(isEstimate(row)?BigInt(row.amount)*fx[row.currency]:BigInt(row.base)*10000n),0n);
   const gap=Number((exact+5000n)/10000n)-data.fullTotal;
   if(gap)body+='<p class="roundNote">逐笔折算到分后相加，与在合计时才四舍五入至分相差 '+rmb(Math.abs(gap))+'。本账本按逐笔金额合计。</p>';
@@ -944,7 +1025,7 @@ function renderLedger(){
   $('rightShare').textContent=labels[1];
   const payer=payerNames[viewPayer],gap=' ';
   const stats=[[payer+gap+'垫付',t.full],...memberKeys.map(k=>[payerNames[k]+' '+(k===viewPayer?'自担':'应摊'),t[k]])];
-  const note=payer+gap+'为另外两方垫付了 '+rmb(t.full-t[viewPayer])+'，已计入上方结算。';
+  const note=payer+gap+'为另外两方垫付了 '+rmb(t.full-t[viewPayer])+'，已计入上方结算。借款单独抵扣。';
   $('paidBreakdown').hidden=!chunk.lines.length;
   $('paidBreakdown').innerHTML='<div class="payerNumbers">'+stats.map(([name,value])=>'<div><span>'+name+'</span><b>'+rmb(value)+'</b></div>').join('')+'</div><p>'+note+'</p>';
   $('lines').innerHTML=chunk.lines.map(e=>{
